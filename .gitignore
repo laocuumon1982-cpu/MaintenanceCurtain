@@ -1,0 +1,5 @@
+dist/
+tools/
+*.zip
+curtain.log
+config.ini

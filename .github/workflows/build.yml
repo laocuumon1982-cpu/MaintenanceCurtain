@@ -1,0 +1,49 @@
+name: Build EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download AutoHotkey v2 + Ahk2Exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path tools\ahk | Out-Null
+          # AutoHotkey v2 (zip, portable) + Ahk2Exe compiler
+          $ahkUrl  = "https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.18/AutoHotkey_2.0.18.zip"
+          $exeUrl  = "https://github.com/AutoHotkey/Ahk2Exe/releases/download/Ahk2Exe1.1.37.02b/Ahk2Exe.zip"
+          Invoke-WebRequest -Uri $ahkUrl -OutFile ahk.zip
+          Invoke-WebRequest -Uri $exeUrl -OutFile ahk2exe.zip
+          Expand-Archive ahk.zip      -DestinationPath tools\ahk      -Force
+          Expand-Archive ahk2exe.zip  -DestinationPath tools\ahk2exe  -Force
+
+      - name: Compile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ahk2exe = "tools\ahk2exe\Ahk2Exe.exe"
+          $base    = "tools\ahk\AutoHotkey64.exe"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          & $ahk2exe /in "MaintenanceCurtain.ahk" /out "dist\MaintenanceCurtain.exe" /base "$base"
+          if (-not (Test-Path "dist\MaintenanceCurtain.exe")) { throw "Compile failed" }
+          Copy-Item README.md dist\ -ErrorAction SilentlyContinue
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MaintenanceCurtain
+          path: dist/MaintenanceCurtain.exe
+
+      - name: Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/MaintenanceCurtain.exe
