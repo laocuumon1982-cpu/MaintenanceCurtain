@@ -12,29 +12,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Download AutoHotkey v2 + Ahk2Exe
+      - name: Download AutoHotkey v2 (bundles Ahk2Exe)
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path tools\ahk | Out-Null
-          # AutoHotkey v2 (zip, portable) + Ahk2Exe compiler
-          $ahkUrl  = "https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.18/AutoHotkey_2.0.18.zip"
-          $exeUrl  = "https://github.com/AutoHotkey/Ahk2Exe/releases/download/Ahk2Exe1.1.37.02b/Ahk2Exe.zip"
+          $ahkUrl = "https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.18/AutoHotkey_2.0.18.zip"
           Invoke-WebRequest -Uri $ahkUrl -OutFile ahk.zip
-          Invoke-WebRequest -Uri $exeUrl -OutFile ahk2exe.zip
-          Expand-Archive ahk.zip      -DestinationPath tools\ahk      -Force
-          Expand-Archive ahk2exe.zip  -DestinationPath tools\ahk2exe  -Force
+          Expand-Archive ahk.zip -DestinationPath tools\ahk -Force
+          Write-Host "--- Nội dung thư mục AHK ---"
+          Get-ChildItem -Recurse tools\ahk\Compiler | Select-Object FullName
 
       - name: Compile
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $ahk2exe = "tools\ahk2exe\Ahk2Exe.exe"
+          $ahk2exe = "tools\ahk\Compiler\Ahk2Exe.exe"
           $base    = "tools\ahk\AutoHotkey64.exe"
+          if (-not (Test-Path $ahk2exe)) { throw "Khong tim thay Ahk2Exe: $ahk2exe" }
+          if (-not (Test-Path $base))    { throw "Khong tim thay base exe: $base" }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           & $ahk2exe /in "MaintenanceCurtain.ahk" /out "dist\MaintenanceCurtain.exe" /base "$base"
           if (-not (Test-Path "dist\MaintenanceCurtain.exe")) { throw "Compile failed" }
           Copy-Item README.md dist\ -ErrorAction SilentlyContinue
+          Copy-Item config.sample.ini dist\ -ErrorAction SilentlyContinue
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
