@@ -91,7 +91,7 @@ LoadConfig() {
         "Title",              "ĐANG BẢO TRÌ HỆ THỐNG - VUI LÒNG KHÔNG TẮT MÁY",
         "Subtitle",           "Kỹ thuật viên đang xử lý từ xa, vui lòng không chạm vào máy.",
         "LogoPath",           "",
-        "UnlockHotkey",       "^!+F12",
+        "UnlockHotkey",       "a",
         "PressCount",         "5",
         "BlockKeyboard",      "1",
         "BlockMouse",         "1",
