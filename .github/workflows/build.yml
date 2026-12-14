@@ -55,8 +55,10 @@ jobs:
           Write-Host "Base:    $base"
           Write-Host "Ahk2Exe: $ahk2exe"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          & $ahk2exe /in "MaintenanceCurtain.ahk" /out "dist\MaintenanceCurtain.exe" /base "$base"
-          if (-not (Test-Path "dist\MaintenanceCurtain.exe")) { throw "Compile failed" }
+          $out = & $ahk2exe /in "MaintenanceCurtain.ahk" /out "dist\MaintenanceCurtain.exe" /base "$base" 2>&1
+          Write-Host "--- Ahk2Exe output (exit=$LASTEXITCODE) ---"
+          $out | ForEach-Object { Write-Host $_ }
+          if (-not (Test-Path "dist\MaintenanceCurtain.exe")) { throw "Compile failed (exit=$LASTEXITCODE)" }
           Copy-Item config.sample.ini dist\ -ErrorAction SilentlyContinue
           Copy-Item README.md          dist\ -ErrorAction SilentlyContinue
 
