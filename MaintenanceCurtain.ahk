@@ -44,6 +44,20 @@ global gLastInjectedTick := 0
 global gActivateTick := 0
 global gConfig := Map()
 
+; Phân tích tổ hợp mở khóa (dùng để dò ngay trong hook -> chạy cả 2 phía)
+global gNeedCtrl := false, gNeedAlt := false, gNeedShift := false, gNeedWin := false
+global gMainVK := 0x7B           ; mặc định F12
+global gMainKeyDown := false
+; tự theo dõi phím bổ trợ (vì phím vật lý bị chặn thì GetAsyncKeyState không còn đáng tin)
+global gCtrlDown := false, gAltDown := false, gShiftDown := false, gWinDown := false
+
+; ---------- Trạng thái mở khóa (phát hiện tổ hợp trong hook, cả 2 phía) ----------
+global gBlockKb := false
+global gBlockMouse := false
+global gReqCtrl := false, gReqAlt := false, gReqShift := false, gReqWin := false
+global gMainVK := 0x7B          ; F12
+global gDownMods := Map()       ; các phím bổ trợ đang giữ (tự theo dõi vì input bị chặn)
+
 global CFG_FILE := A_ScriptDir "\config.ini"
 global LOG_FILE := A_ScriptDir "\curtain.log"
 
@@ -139,7 +153,7 @@ BuildMainGui() {
     g.Add("Text", "x+6 yp+3", "%  (0 = ẩn thanh tiến độ)")
 
     ; --- Cô lập máy khách ---
-    g.Add("GroupBox", "xm y+14 w250 h130", "Cô lập máy khách")
+    g.Add("GroupBox", "xm y+14 w250 h152", "Cô lập máy khách")
     g.Add("CheckBox", "xp+12 yp+24 vBlockKeyboard", "Khóa bàn phím khách").Value := gConfig["BlockKeyboard"]
     g.Add("CheckBox", "xp y+6 vBlockMouse", "Khóa chuột khách").Value := gConfig["BlockMouse"]
     g.Add("CheckBox", "xp y+6 vPreventSleep", "Chống máy sleep").Value := gConfig["PreventSleep"]
@@ -176,10 +190,35 @@ BuildMainGui() {
 
 FormatHotkeyLabel() {
     global gConfig
-    s := StrReplace(gConfig["UnlockHotkey"], "^", "Ctrl+")
-    s := StrReplace(s, "!", "Alt+")
-    s := StrReplace(s, "+", "Shift+")   ; lưu ý: dấu + của Shift
-    return gConfig["UnlockHotkey"] "  (" gConfig["PressCount"] " lần)"
+    return HumanHotkey(gConfig["UnlockHotkey"]) "  (" gConfig["PressCount"] " lần, mở được từ cả 2 phía)"
+}
+
+; "^!+F12" -> "Ctrl + Alt + Shift + F12"
+HumanHotkey(hk) {
+    hk := Trim(hk)
+    parts := []
+    i := 1
+    while (i <= StrLen(hk)) {
+        c := SubStr(hk, i, 1)
+        if (c = "^")
+            parts.Push("Ctrl")
+        else if (c = "!")
+            parts.Push("Alt")
+        else if (c = "+")
+            parts.Push("Shift")
+        else if (c = "#")
+            parts.Push("Win")
+        else
+            break
+        i += 1
+    }
+    key := SubStr(hk, i)
+    if (key != "")
+        parts.Push(StrUpper(key))
+    out := ""
+    for p in parts
+        out .= (out = "" ? "" : " + ") p
+    return out
 }
 
 ApplyTemplate(ctrl, *) {
@@ -231,19 +270,20 @@ RefreshLog() {
 ;============================================================================
 Activate() {
     global gActive, gConfig, gMainGui, gActivateTick, gLastInjectedTick
+    global gDownMods, gUnlockCount, ES_CONTINUOUS, ES_SYSTEM_REQUIRED, ES_DISPLAY_REQUIRED
     if gActive
         return
     PullGui()
     SaveConfig()
 
-    ; hotkey mở khóa
-    try {
-        Hotkey(gConfig["UnlockHotkey"], HandleUnlock, "On")
-    } catch as e {
-        MsgBox("Hotkey mở khóa không hợp lệ: " gConfig["UnlockHotkey"] "`n" e.Message,
-               "Lỗi", "Icon!")
+    ; phân tích tổ hợp mở khóa (dùng để nhận diện trong hook, cả phím vật lý lẫn remote)
+    if !ParseHotkey(gConfig["UnlockHotkey"]) {
+        MsgBox("Phím mở khóa không hợp lệ: " gConfig["UnlockHotkey"]
+             . "`nVí dụ hợp lệ: ^!+F12 (Ctrl+Alt+Shift+F12).", "Lỗi", "Icon!")
         return
     }
+    gDownMods := Map()
+    gUnlockCount := 0
 
     gActive := true
     gActivateTick := A_TickCount
@@ -269,7 +309,6 @@ Deactivate(reason := "hotkey") {
     SetTimer(SafetyTick, 0)
     RemoveHooks()
     HideOverlay()
-    try Hotkey(gConfig["UnlockHotkey"], "Off")
     DllCall("SetThreadExecutionState", "uint", ES_CONTINUOUS)   ; cho phép sleep lại
     ToggleTaskbar(true)
     try gMainGui.Restore()
@@ -317,6 +356,8 @@ ShowOverlay() {
         ov.Add("Text", "x0 y" (pby+26) " w" vw " Center BackgroundTrans", prog "%")
     }
 
+    ; (Không hiển thị bất kỳ gợi ý tổ hợp thoát nào trên màn đen - sẽ báo khách khi cần)
+
     ov.Show(Format("x{} y{} w{} h{} NoActivate", vx, vy, vw, vh))
     hwnd := ov.Hwnd
     gOverlay := ov
@@ -360,14 +401,18 @@ ToggleTaskbar(show) {
 ;  HOOK BÀN PHÍM / CHUỘT (chặn input VẬT LÝ, cho injected/remote đi qua)
 ;============================================================================
 InstallHooks() {
-    global gKbHook, gMouseHook, gKbCB, gMouseCB, gConfig
+    global gKbHook, gMouseHook, gKbCB, gMouseCB, gConfig, gBlockKb, gBlockMouse
     global WH_KEYBOARD_LL, WH_MOUSE_LL
     hMod := DllCall("GetModuleHandle", "ptr", 0, "ptr")
-    if (gConfig["BlockKeyboard"] = 1 || gConfig["BlockKeyboard"] = "1") {
-        gKbCB := CallbackCreate(KbProc, "Fast", 3)
-        gKbHook := DllCall("SetWindowsHookEx", "int", WH_KEYBOARD_LL, "ptr", gKbCB, "ptr", hMod, "uint", 0, "ptr")
-    }
-    if (gConfig["BlockMouse"] = 1 || gConfig["BlockMouse"] = "1") {
+    gBlockKb    := (gConfig["BlockKeyboard"] = 1 || gConfig["BlockKeyboard"] = "1")
+    gBlockMouse := (gConfig["BlockMouse"]    = 1 || gConfig["BlockMouse"]    = "1")
+
+    ; LUÔN gắn hook bàn phím khi bật (cần để nhận tổ hợp mở khóa từ CẢ 2 phía,
+    ; kể cả khi không khóa bàn phím). Việc chặn phím vật lý là tùy chọn gBlockKb.
+    gKbCB := CallbackCreate(KbProc, "Fast", 3)
+    gKbHook := DllCall("SetWindowsHookEx", "int", WH_KEYBOARD_LL, "ptr", gKbCB, "ptr", hMod, "uint", 0, "ptr")
+
+    if gBlockMouse {
         gMouseCB := CallbackCreate(MouseProc, "Fast", 3)
         gMouseHook := DllCall("SetWindowsHookEx", "int", WH_MOUSE_LL, "ptr", gMouseCB, "ptr", hMod, "uint", 0, "ptr")
     }
@@ -390,35 +435,89 @@ RemoveHooks() {
 }
 
 KbProc(nCode, wParam, lParam) {
-    global gActive, LLKHF_INJECTED, gLastInjectedTick
+    global gActive, gBlockKb, LLKHF_INJECTED, gLastInjectedTick, gDownMods, gMainVK
     if (nCode >= 0 && gActive) {
-        flags := NumGet(lParam + 8, "uint")        ; KBDLLHOOKSTRUCT.flags
-        if (flags & LLKHF_INJECTED) {
-            gLastInjectedTick := A_TickCount        ; input từ xa -> cho qua
-        } else {
-            return 1                                ; input vật lý của khách -> chặn
+        vk       := NumGet(lParam + 0, "uint")      ; KBDLLHOOKSTRUCT.vkCode
+        flags    := NumGet(lParam + 8, "uint")      ; .flags
+        injected := flags & LLKHF_INJECTED
+        isDown   := (wParam = 0x100 || wParam = 0x104)   ; WM_KEYDOWN / WM_SYSKEYDOWN
+        isUp     := (wParam = 0x101 || wParam = 0x105)   ; WM_KEYUP  / WM_SYSKEYUP
+
+        ; tự theo dõi phím bổ trợ đang giữ (vì phím vật lý có thể bị chặn,
+        ; GetKeyState sẽ không thấy -> phải tự đếm)
+        if (ModType(vk) != "") {
+            if isDown
+                gDownMods[vk] := 1
+            else if (isUp && gDownMods.Has(vk))
+                gDownMods.Delete(vk)
         }
+
+        if injected
+            gLastInjectedTick := A_TickCount
+
+        ; nhận tổ hợp mở khóa - hoạt động cho CẢ phím vật lý (khách) lẫn remote (bạn)
+        if (isDown && vk = gMainVK && ModsOk())
+            CheckUnlock()
+
+        ; chặn phím vật lý của khách nếu đang bật khóa (input remote luôn cho qua)
+        if (!injected && gBlockKb)
+            return 1
     }
     return DllCall("CallNextHookEx", "ptr", 0, "int", nCode, "ptr", wParam, "ptr", lParam, "ptr")
 }
 
 MouseProc(nCode, wParam, lParam) {
-    global gActive, LLMHF_INJECTED, gLastInjectedTick
+    global gActive, gBlockMouse, LLMHF_INJECTED, gLastInjectedTick
     if (nCode >= 0 && gActive) {
         flags := NumGet(lParam + 12, "uint")       ; MSLLHOOKSTRUCT.flags
-        if (flags & LLMHF_INJECTED) {
+        if (flags & LLMHF_INJECTED)
             gLastInjectedTick := A_TickCount
-        } else {
+        else if gBlockMouse
             return 1
-        }
     }
     return DllCall("CallNextHookEx", "ptr", 0, "int", nCode, "ptr", wParam, "ptr", lParam, "ptr")
+}
+
+;--- Phân loại phím bổ trợ ---
+ModType(vk) {
+    switch vk {
+        case 0x11, 0xA2, 0xA3: return "ctrl"    ; Ctrl / LCtrl / RCtrl
+        case 0x12, 0xA4, 0xA5: return "alt"     ; Alt  / LAlt  / RAlt
+        case 0x10, 0xA0, 0xA1: return "shift"   ; Shift/ LShift/ RShift
+        case 0x5B, 0x5C:       return "win"     ; LWin / RWin
+    }
+    return ""
+}
+HeldCtrl() {
+    global gDownMods
+    return gDownMods.Has(0x11) || gDownMods.Has(0xA2) || gDownMods.Has(0xA3)
+}
+HeldAlt() {
+    global gDownMods
+    return gDownMods.Has(0x12) || gDownMods.Has(0xA4) || gDownMods.Has(0xA5)
+}
+HeldShift() {
+    global gDownMods
+    return gDownMods.Has(0x10) || gDownMods.Has(0xA0) || gDownMods.Has(0xA1)
+}
+HeldWin() {
+    global gDownMods
+    return gDownMods.Has(0x5B) || gDownMods.Has(0x5C)
+}
+
+ModsOk() {
+    global gReqCtrl, gReqAlt, gReqShift, gReqWin
+    return (!gReqCtrl  || HeldCtrl())
+        && (!gReqAlt   || HeldAlt())
+        && (!gReqShift || HeldShift())
+        && (!gReqWin   || HeldWin())
 }
 
 ;============================================================================
 ;  MỞ KHÓA + AN TOÀN
 ;============================================================================
-HandleUnlock(*) {
+; Gọi từ trong hook -> KHÔNG gỡ hook/đụng GUI ngay tại đây; hoãn ra luồng chính.
+CheckUnlock() {
     global gUnlockCount, gConfig
     gUnlockCount += 1
     SetTimer(ResetUnlockCount, -2000)
@@ -427,13 +526,76 @@ HandleUnlock(*) {
         need := 1
     if (gUnlockCount >= need) {
         gUnlockCount := 0
-        Deactivate("hotkey")
+        SetTimer(DoUnlock, -1)      ; chạy Deactivate ngoài callback hook cho an toàn
     }
+}
+
+DoUnlock() {
+    Deactivate("tổ hợp mở khóa")
 }
 
 ResetUnlockCount() {
     global gUnlockCount
     gUnlockCount := 0
+}
+
+;--- Phân tích chuỗi hotkey kiểu AHK (^ Ctrl, ! Alt, + Shift, # Win) ---
+ParseHotkey(hk) {
+    global gReqCtrl, gReqAlt, gReqShift, gReqWin, gMainVK
+    gReqCtrl := gReqAlt := gReqShift := gReqWin := false
+    hk := Trim(hk)
+    i := 1
+    while (i <= StrLen(hk)) {
+        c := SubStr(hk, i, 1)
+        if (c = "^")
+            gReqCtrl := true
+        else if (c = "!")
+            gReqAlt := true
+        else if (c = "+")
+            gReqShift := true
+        else if (c = "#")
+            gReqWin := true
+        else
+            break
+        i += 1
+    }
+    key := SubStr(hk, i)
+    vk := KeyNameToVK(key)
+    if (vk = 0)
+        return false
+    gMainVK := vk
+    return true
+}
+
+KeyNameToVK(key) {
+    key := Trim(key)
+    if (key = "")
+        return 0
+    ; F1..F24
+    if RegExMatch(key, "i)^F(\d{1,2})$", &m) {
+        n := m[1] + 0
+        if (n >= 1 && n <= 24)
+            return 0x70 + (n - 1)      ; VK_F1 = 0x70
+        return 0
+    }
+    ; chữ cái / chữ số đơn
+    if (StrLen(key) = 1) {
+        ch := Ord(StrUpper(key))
+        if ((ch >= 0x41 && ch <= 0x5A) || (ch >= 0x30 && ch <= 0x39))
+            return ch
+    }
+    ; vài phím thường dùng
+    named := Map(
+        "Space",0x20, "Enter",0x0D, "Return",0x0D, "Esc",0x1B, "Escape",0x1B,
+        "Tab",0x09, "Insert",0x2D, "Ins",0x2D, "Delete",0x2E, "Del",0x2E,
+        "Home",0x24, "End",0x23, "PgUp",0x21, "PgDn",0x22,
+        "Up",0x26, "Down",0x28, "Left",0x25, "Right",0x27,
+        "Pause",0x13, "ScrollLock",0x91, "PrintScreen",0x2C, "NumLock",0x90,
+        "Backspace",0x08, "BS",0x08)
+    for name, code in named
+        if (StrLower(key) = StrLower(name))
+            return code
+    return 0
 }
 
 ; Chạy mỗi giây: tự mở khóa theo thời gian tối đa, hoặc khi mất kết nối remote.
