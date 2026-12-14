@@ -156,19 +156,13 @@ BuildMainGui() {
     Btn(g, "x600 y14 w80 h40", "Mini",   C_BTN, C_TXT, (*) => g.Minimize())
     Btn(g, "x688 y14 w76 h40", "Xong",   C_BTN, C_TXT, (*) => Deactivate("nút Xong"))
 
-    ; ----- Chip trạng thái -----
-    g.SetFont("s9 bold", "Segoe UI")
-    g.Add("Text", "x16 y66 w210 h24 +0x200 c" C_ORANGE " vChipState BackgroundTrans", "● CHƯA KÍCH HOẠT")
-    g.Add("Text", "x232 y66 w130 h24 +0x200 c" C_MUT " vChipWDA BackgroundTrans", "WDA: BẬT")
-    g.Add("Text", "x368 y66 w160 h24 +0x200 c" C_MUT " vChipAdmin BackgroundTrans", "Admin: ?")
-    g.Add("Text", "x534 y66 w230 h24 +0x200 c" C_MUT " vChipBlocked BackgroundTrans", "Chặn: 0")
-    Line(g, 16, 98, W-32)
+    Line(g, 16, 64, W-32)
 
     ; ================= CỘT TRÁI: 2. CÔ LẬP MÁY KHÁCH =================
     g.SetFont("s11 bold", "Segoe UI")
-    g.Add("Text", "x" LX " y110 w" COLW " c" C_BLUE " BackgroundTrans", "2. CÔ LẬP MÁY KHÁCH")
+    g.Add("Text", "x" LX " y76 w" COLW " c" C_BLUE " BackgroundTrans", "2. CÔ LẬP MÁY KHÁCH")
     g.SetFont("s10", "Segoe UI")
-    y := 142
+    y := 108
     Chk(g, LX, y, "vBlockKeyboard", "Khóa bàn phím khách", gConfig["BlockKeyboard"]), y += 30
     Chk(g, LX, y, "vBlockMouse",    "Khóa chuột khách", gConfig["BlockMouse"]), y += 30
     Chk(g, LX, y, "vMuteSpeakers",  "Tắt loa khách", gConfig["MuteSpeakers"]), y += 30
@@ -182,81 +176,80 @@ BuildMainGui() {
 
     ; ================= CỘT PHẢI: 3. MÀN HÌNH ĐEN & TIẾN ĐỘ =================
     g.SetFont("s11 bold", "Segoe UI")
-    g.Add("Text", "x" RX " y110 w" COLW " c" C_BLUE " BackgroundTrans", "3. MÀN HÌNH ĐEN & TIẾN ĐỘ")
+    g.Add("Text", "x" RX " y76 w" COLW " c" C_BLUE " BackgroundTrans", "3. MÀN HÌNH ĐEN & TIẾN ĐỘ")
     g.SetFont("s10", "Segoe UI")
     names := []
     for name in TEMPLATES
         names.Push(name)
-    g.Add("Text", "x" RX " y144 w64 c" C_TXT " BackgroundTrans", "Mẫu:")
-    ddl := g.Add("DropDownList", "x" (RX+68) " y140 w292 Choose1 vTemplate", names)
+    g.Add("Text", "x" RX " y108 w64 c" C_TXT " BackgroundTrans", "Mẫu:")
+    ddl := g.Add("DropDownList", "x" (RX+68) " y104 w292 Choose1 vTemplate", names)
     ddl.OnEvent("Change", ApplyTemplate)
 
-    g.Add("Text", "x" RX " y186 w64 c" C_TXT " BackgroundTrans", "Tiêu đề:")
-    g.Add("Edit", "x" (RX+68) " y182 w292 c" C_TXT " Background" C_PANEL " vTitle", gConfig["Title"])
-    g.Add("Text", "x" RX " y224 w64 c" C_TXT " BackgroundTrans", "Phụ đề:")
-    g.Add("Edit", "x" (RX+68) " y220 w292 c" C_TXT " Background" C_PANEL " vSubtitle", gConfig["Subtitle"])
+    g.Add("Text", "x" RX " y150 w64 c" C_TXT " BackgroundTrans", "Tiêu đề:")
+    g.Add("Edit", "x" (RX+68) " y146 w292 c" C_TXT " Background" C_PANEL " vTitle", gConfig["Title"])
+    g.Add("Text", "x" RX " y188 w64 c" C_TXT " BackgroundTrans", "Phụ đề:")
+    g.Add("Edit", "x" (RX+68) " y184 w292 c" C_TXT " Background" C_PANEL " vSubtitle", gConfig["Subtitle"])
 
-    g.Add("Text", "x" RX " y262 w64 c" C_TXT " BackgroundTrans", "Logo:")
-    g.Add("Edit", "x" (RX+68) " y258 w204 c" C_TXT " Background" C_PANEL " vLogoPath", gConfig["LogoPath"])
-    Btn(g, "x" (RX+278) " y258 w82 h28", "Chọn...", C_BTN, C_TXT, BrowseLogo)
+    g.Add("Text", "x" RX " y226 w64 c" C_TXT " BackgroundTrans", "Logo:")
+    g.Add("Edit", "x" (RX+68) " y222 w204 c" C_TXT " Background" C_PANEL " vLogoPath", gConfig["LogoPath"])
+    Btn(g, "x" (RX+278) " y222 w82 h28", "Chọn...", C_BTN, C_TXT, BrowseLogo)
 
-    g.Add("Text", "x" RX " y300 w70 c" C_TXT " BackgroundTrans", "Tiến độ:")
-    g.Add("Edit", "x" (RX+74) " y296 w60 c" C_TXT " Background" C_PANEL " Number vProgress", gConfig["Progress"])
+    g.Add("Text", "x" RX " y264 w70 c" C_TXT " BackgroundTrans", "Tiến độ:")
+    g.Add("Edit", "x" (RX+74) " y260 w60 c" C_TXT " Background" C_PANEL " Number vProgress", gConfig["Progress"])
     g.Add("UpDown", "Range0-100", gConfig["Progress"])
-    g.Add("Text", "x" (RX+140) " y300 w18 c" C_MUT " BackgroundTrans", "%")
-    Chk(g, RX+168, 299, "vAutoProgress", "Tự động", gConfig["AutoProgress"])
+    g.Add("Text", "x" (RX+140) " y264 w18 c" C_MUT " BackgroundTrans", "%")
+    Chk(g, RX+168, 263, "vAutoProgress", "Tự động", gConfig["AutoProgress"])
 
-    Chk(g, RX, 334, "vPureBlack", "Đen tuyền (ẩn hết chữ/logo)", gConfig["PureBlack"])
-    Btn(g, "x" RX " y366 w176 h36", "Áp dụng (đang bật)", C_BTN, C_TXT, (*) => ApplyLive())
-    Btn(g, "x" (RX+188) " y366 w172 h36", "Xem thử 3 giây", C_BTN, C_TXT, (*) => PreviewOverlay())
+    Chk(g, RX, 298, "vPureBlack", "Đen tuyền (ẩn hết chữ/logo)", gConfig["PureBlack"])
+    Btn(g, "x" RX " y330 w176 h36", "Áp dụng (đang bật)", C_BTN, C_TXT, (*) => ApplyLive())
+    Btn(g, "x" (RX+188) " y330 w172 h36", "Xem thử 3 giây", C_BTN, C_TXT, (*) => PreviewOverlay())
 
     ; ================= 4. PHÍM MỞ KHÓA =================
-    Line(g, 16, 416, W-32)
+    Line(g, 16, 380, W-32)
     g.SetFont("s11 bold", "Segoe UI")
-    g.Add("Text", "x16 y426 w300 c" C_BLUE " BackgroundTrans", "4. PHÍM MỞ KHÓA (2 phía)")
+    g.Add("Text", "x16 y390 w300 c" C_BLUE " BackgroundTrans", "4. PHÍM MỞ KHÓA (2 phía)")
     g.SetFont("s10", "Segoe UI")
 
     ; đọc tổ hợp hiện tại để set sẵn
     pm := ParseHotkeyToUI(gConfig["UnlockHotkey"])
-    Chk(g, 16, 460, "vUkCtrl", "Ctrl", pm["ctrl"])
-    Chk(g, 104, 460, "vUkAlt", "Alt", pm["alt"])
-    Chk(g, 178, 460, "vUkShift", "Shift", pm["shift"])
+    Chk(g, 16, 424, "vUkCtrl", "Ctrl", pm["ctrl"])
+    Chk(g, 104, 424, "vUkAlt", "Alt", pm["alt"])
+    Chk(g, 178, 424, "vUkShift", "Shift", pm["shift"])
     keyList := ["A","B","C","D","E","S","X","Z","F8","F9","F10","F11","F12","Space","Esc","Pause"]
-    g.Add("Text", "x264 y462 w44 c" C_TXT " BackgroundTrans", "Phím:")
-    kddl := g.Add("DropDownList", "x310 y457 w96 vUkKey", keyList)
+    g.Add("Text", "x264 y426 w44 c" C_TXT " BackgroundTrans", "Phím:")
+    kddl := g.Add("DropDownList", "x310 y421 w96 vUkKey", keyList)
     SelectDdl(kddl, pm["key"])
-    g.Add("Text", "x420 y462 w58 c" C_TXT " BackgroundTrans", "Số lần:")
-    cddl := g.Add("DropDownList", "x480 y457 w66 vUkCount", ["1","2","3","4","5","6","7","8"])
+    g.Add("Text", "x420 y426 w58 c" C_TXT " BackgroundTrans", "Số lần:")
+    cddl := g.Add("DropDownList", "x480 y421 w66 vUkCount", ["1","2","3","4","5","6","7","8"])
     SelectDdl(cddl, gConfig["PressCount"])
-    Btn(g, "x560 y457 w92 h30", "Lưu", C_BTN, C_TXT, (*) => (PullGui(), SaveConfig(), UpdateHotkeyLabel(), Log("Đã lưu cấu hình")))
+    Btn(g, "x560 y421 w92 h30", "Lưu", C_BTN, C_TXT, (*) => (PullGui(), SaveConfig(), UpdateHotkeyLabel(), Log("Đã lưu cấu hình")))
     g.SetFont("s9", "Segoe UI")
-    g.Add("Text", "x16 y496 w740 c" C_MUT " vHotkeyLabel BackgroundTrans", "")
+    g.Add("Text", "x16 y460 w740 c" C_MUT " vHotkeyLabel BackgroundTrans", "")
     g.SetFont("s10", "Segoe UI")
 
     ; an toàn
-    g.Add("Text", "x16 y530 w160 c" C_TXT " BackgroundTrans", "Tự mở sau (phút):")
-    g.Add("Edit", "x184 y526 w66 c" C_TXT " Background" C_PANEL " Number vAutoRestoreMinutes", gConfig["AutoRestoreMinutes"])
-    g.Add("Text", "x280 y530 w180 c" C_TXT " BackgroundTrans", "Mất remote > (giây):")
-    g.Add("Edit", "x464 y526 w66 c" C_TXT " Background" C_PANEL " Number vTechIdleSeconds", gConfig["TechIdleSeconds"])
+    g.Add("Text", "x16 y494 w160 c" C_TXT " BackgroundTrans", "Tự mở sau (phút):")
+    g.Add("Edit", "x184 y490 w66 c" C_TXT " Background" C_PANEL " Number vAutoRestoreMinutes", gConfig["AutoRestoreMinutes"])
+    g.Add("Text", "x280 y494 w180 c" C_TXT " BackgroundTrans", "Mất remote > (giây):")
+    g.Add("Edit", "x464 y490 w66 c" C_TXT " Background" C_PANEL " Number vTechIdleSeconds", gConfig["TechIdleSeconds"])
 
     ; ================= NHẬT KÝ =================
-    Line(g, 16, 566, W-32)
+    Line(g, 16, 530, W-32)
     g.SetFont("s11 bold", "Segoe UI")
-    g.Add("Text", "x16 y576 w300 c" C_BLUE " BackgroundTrans", "NHẬT KÝ HOẠT ĐỘNG")
+    g.Add("Text", "x16 y540 w300 c" C_BLUE " BackgroundTrans", "NHẬT KÝ HOẠT ĐỘNG")
     g.SetFont("s9", "Consolas")
-    g.Add("Edit", "x16 y602 w" (W-32) " h104 c" C_GREEN " Background0A1020 +ReadOnly +Multi vLogBox", "")
+    g.Add("Edit", "x16 y566 w" (W-32) " h104 c" C_GREEN " Background0A1020 +ReadOnly +Multi vLogBox", "")
 
     g.OnEvent("Close", (*) => OnAppExit())
     g.OnEvent("Escape", (*) => g.Minimize())
     gMainGui := g
     UpdateHotkeyLabel()
-    UpdateChips()
+    UpdatePowerBtn()
     if gSelfTest
         return
-    g.Show("w" W " h724")
+    g.Show("w" W " h688")
     RefreshLog()
     SetTimer(RefreshLog, 1500)
-    SetTimer(UpdateChips, 1000)
 }
 
 ; ----- Helper tạo nút dạng Text (để tô màu tối) -----
@@ -290,21 +283,10 @@ UpdateHotkeyLabel() {
             . "  ×" gConfig["PressCount"] "  (mở được từ cả máy khách lẫn remote)"
 }
 
-UpdateChips() {
-    global gMainGui, gActive, gBlockedCount, C_GREEN, C_ORANGE, C_MUT
+UpdatePowerBtn() {
+    global gMainGui, gActive
     if !gMainGui
         return
-    st := gMainGui["ChipState"]
-    if gActive {
-        st.Value := "● ĐANG KHÓA"
-        st.SetFont("c" C_GREEN)
-    } else {
-        st.Value := "● CHƯA KÍCH HOẠT"
-        st.SetFont("c" C_ORANGE)
-    }
-    gMainGui["ChipWDA"].Value := "WDA: " (On("ExcludeFromCapture") ? "BẬT" : "TẮT")
-    gMainGui["ChipAdmin"].Value := "Admin: " (A_IsAdmin ? "CÓ" : "KHÔNG")
-    gMainGui["ChipBlocked"].Value := "Chặn: " gBlockedCount
     gMainGui["BtnPower"].Value := gActive ? "TẮT MÀN ĐEN" : "BẬT MÀN ĐEN"
 }
 
@@ -464,7 +446,7 @@ Activate() {
 
     SetTimer(SafetyTick, 1000)
     gMainGui.Minimize()
-    UpdateChips()
+    UpdatePowerBtn()
     Log("BẬT màn bảo trì. Hotkey=" gConfig["UnlockHotkey"] " x" gConfig["PressCount"] " (mở 2 phía)")
 }
 
@@ -483,7 +465,7 @@ Deactivate(reason := "hotkey") {
     RestoreCursors()
     DdcRestore()
     try gMainGui.Restore()
-    UpdateChips()
+    UpdatePowerBtn()
     Log("TẮT màn bảo trì (" reason ").")
 }
 
@@ -601,8 +583,14 @@ AutoProgressTick() {
 
 ToggleTaskbar(show) {
     try {
-        if WinExist("ahk_class Shell_TrayWnd")
-            show ? WinShow("ahk_class Shell_TrayWnd") : WinHide("ahk_class Shell_TrayWnd")
+        DetectHiddenWindows(true)   ; cần, nếu không sẽ không "thấy" taskbar đang ẩn để hiện lại
+        if show {
+            WinShow("ahk_class Shell_TrayWnd")
+            try WinShow("ahk_class Shell_SecondaryTrayWnd")
+        } else {
+            WinHide("ahk_class Shell_TrayWnd")
+            try WinHide("ahk_class Shell_SecondaryTrayWnd")
+        }
     }
 }
 
