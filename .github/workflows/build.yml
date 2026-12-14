@@ -3,6 +3,7 @@ name: Build EXE
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
 
 jobs:
@@ -12,25 +13,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Download AutoHotkey v2 (bundles Ahk2Exe)
+      - name: Install AutoHotkey v2 (có kèm Ahk2Exe)
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          New-Item -ItemType Directory -Force -Path tools\ahk | Out-Null
-          $ahkUrl = "https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.18/AutoHotkey_2.0.18.zip"
-          Invoke-WebRequest -Uri $ahkUrl -OutFile ahk.zip
-          Expand-Archive ahk.zip -DestinationPath tools\ahk -Force
-          Write-Host "--- Nội dung thư mục AHK ---"
-          Get-ChildItem -Recurse tools\ahk\Compiler | Select-Object FullName
+          $setupUrl = "https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.18/AutoHotkey_2.0.18_setup.exe"
+          Invoke-WebRequest -Uri $setupUrl -OutFile ahk_setup.exe
+          Start-Process -FilePath ".\ahk_setup.exe" -ArgumentList "/silent" -Wait
+          Write-Host "--- Tim Ahk2Exe & AutoHotkey64 ---"
+          Get-ChildItem -Path "$Env:ProgramFiles\AutoHotkey" -Recurse -Filter "Ahk2Exe.exe"      -ErrorAction SilentlyContinue | Select-Object FullName
+          Get-ChildItem -Path "$Env:ProgramFiles\AutoHotkey" -Recurse -Filter "AutoHotkey64.exe" -ErrorAction SilentlyContinue | Select-Object FullName
 
       - name: Compile
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $ahk2exe = "tools\ahk\Compiler\Ahk2Exe.exe"
-          $base    = "tools\ahk\AutoHotkey64.exe"
-          if (-not (Test-Path $ahk2exe)) { throw "Khong tim thay Ahk2Exe: $ahk2exe" }
-          if (-not (Test-Path $base))    { throw "Khong tim thay base exe: $base" }
+          $root = "$Env:ProgramFiles\AutoHotkey"
+          $ahk2exe = (Get-ChildItem -Path $root -Recurse -Filter "Ahk2Exe.exe"      -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          $base    = (Get-ChildItem -Path $root -Recurse -Filter "AutoHotkey64.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          if (-not $ahk2exe) { throw "Khong tim thay Ahk2Exe.exe" }
+          if (-not $base)    { throw "Khong tim thay AutoHotkey64.exe" }
+          Write-Host "Ahk2Exe: $ahk2exe"
+          Write-Host "Base:    $base"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           & $ahk2exe /in "MaintenanceCurtain.ahk" /out "dist\MaintenanceCurtain.exe" /base "$base"
           if (-not (Test-Path "dist\MaintenanceCurtain.exe")) { throw "Compile failed" }
