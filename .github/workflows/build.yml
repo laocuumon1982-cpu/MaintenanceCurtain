@@ -16,33 +16,49 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install AutoHotkey v2 (có kèm Ahk2Exe)
+      - name: Lấy AutoHotkey v2 (base) + Ahk2Exe
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $ErrorActionPreference = "Stop"
-          $setupUrl = "https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.18/AutoHotkey_2.0.18_setup.exe"
-          Invoke-WebRequest -Uri $setupUrl -OutFile ahk_setup.exe
-          Start-Process -FilePath ".\ahk_setup.exe" -ArgumentList "/silent" -Wait
-          Write-Host "--- Tim Ahk2Exe & AutoHotkey64 ---"
-          Get-ChildItem -Path "$Env:ProgramFiles\AutoHotkey" -Recurse -Filter "Ahk2Exe.exe"      -ErrorAction SilentlyContinue | Select-Object FullName
-          Get-ChildItem -Path "$Env:ProgramFiles\AutoHotkey" -Recurse -Filter "AutoHotkey64.exe" -ErrorAction SilentlyContinue | Select-Object FullName
+          $ProgressPreference = "SilentlyContinue"
+          New-Item -ItemType Directory -Force -Path tools\base, tools\compiler | Out-Null
+
+          # 1) Base AutoHotkey64.exe từ zip chính thức
+          $ahkZip = "https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.18/AutoHotkey_2.0.18.zip"
+          Invoke-WebRequest -Uri $ahkZip -OutFile ahk.zip
+          Expand-Archive ahk.zip -DestinationPath tools\base -Force
+
+          # 2) Ahk2Exe: hỏi API release mới nhất rồi tải asset .zip
+          $hdr = @{ "User-Agent" = "ci"; "Authorization" = "Bearer $env:GH_TOKEN" }
+          $rel = Invoke-RestMethod -Headers $hdr "https://api.github.com/repos/AutoHotkey/Ahk2Exe/releases/latest"
+          $asset = $rel.assets | Where-Object { $_.name -match '\.zip$' } | Select-Object -First 1
+          if (-not $asset) { throw "Khong tim thay asset .zip trong release Ahk2Exe" }
+          Write-Host "Ahk2Exe release:" $rel.tag_name " asset:" $asset.name
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile ahk2exe.zip
+          Expand-Archive ahk2exe.zip -DestinationPath tools\compiler -Force
+
+          Write-Host "--- base ---"
+          Get-ChildItem -Recurse tools\base     -Filter AutoHotkey64.exe | Select-Object FullName
+          Write-Host "--- compiler ---"
+          Get-ChildItem -Recurse tools\compiler -Filter Ahk2Exe.exe      | Select-Object FullName
 
       - name: Compile
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $root = "$Env:ProgramFiles\AutoHotkey"
-          $ahk2exe = (Get-ChildItem -Path $root -Recurse -Filter "Ahk2Exe.exe"      -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
-          $base    = (Get-ChildItem -Path $root -Recurse -Filter "AutoHotkey64.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
-          if (-not $ahk2exe) { throw "Khong tim thay Ahk2Exe.exe" }
-          if (-not $base)    { throw "Khong tim thay AutoHotkey64.exe" }
-          Write-Host "Ahk2Exe: $ahk2exe"
+          $base    = (Get-ChildItem -Recurse tools\base     -Filter AutoHotkey64.exe | Select-Object -First 1).FullName
+          $ahk2exe = (Get-ChildItem -Recurse tools\compiler -Filter Ahk2Exe.exe      | Select-Object -First 1).FullName
+          if (-not $base)    { throw "Khong tim thay AutoHotkey64.exe (base)" }
+          if (-not $ahk2exe) { throw "Khong tim thay Ahk2Exe.exe (compiler)" }
           Write-Host "Base:    $base"
+          Write-Host "Ahk2Exe: $ahk2exe"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           & $ahk2exe /in "MaintenanceCurtain.ahk" /out "dist\MaintenanceCurtain.exe" /base "$base"
           if (-not (Test-Path "dist\MaintenanceCurtain.exe")) { throw "Compile failed" }
-          Copy-Item README.md dist\ -ErrorAction SilentlyContinue
           Copy-Item config.sample.ini dist\ -ErrorAction SilentlyContinue
+          Copy-Item README.md          dist\ -ErrorAction SilentlyContinue
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
