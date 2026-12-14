@@ -6,6 +6,9 @@ on:
     tags: [ 'v*' ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -47,8 +50,13 @@ jobs:
           name: MaintenanceCurtain
           path: dist/MaintenanceCurtain.exe
 
-      - name: Release (on tag)
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Release (link tải cố định)
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/MaintenanceCurtain.exe
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: Maintenance Curtain (bản mới nhất)
+          make_latest: true
+          files: |
+            dist/MaintenanceCurtain.exe
+            config.sample.ini
+            README.md
