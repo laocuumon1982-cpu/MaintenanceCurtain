@@ -55,10 +55,23 @@ jobs:
           Write-Host "Base:    $base"
           Write-Host "Ahk2Exe: $ahk2exe"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $out = & $ahk2exe /in "MaintenanceCurtain.ahk" /out "dist\MaintenanceCurtain.exe" /base "$base" 2>&1
-          Write-Host "--- Ahk2Exe output (exit=$LASTEXITCODE) ---"
-          $out | ForEach-Object { Write-Host $_ }
-          if (-not (Test-Path "dist\MaintenanceCurtain.exe")) { throw "Compile failed (exit=$LASTEXITCODE)" }
+
+          # Kiểm cú pháp trước (lỗi in ra stderr thay vì hộp thoại treo CI)
+          $v = Start-Process -FilePath $base -ArgumentList '/ErrorStdOut','/validate','MaintenanceCurtain.ahk' `
+               -Wait -PassThru -NoNewWindow -RedirectStandardError 'verr.txt'
+          $verr = (Get-Content verr.txt -Raw -ErrorAction SilentlyContinue)
+          Write-Host "--- validate (exit=$($v.ExitCode)) ---"
+          if ($verr) { Write-Host $verr }
+          if ($v.ExitCode -ne 0) { throw "Loi cu phap AHK:`n$verr" }
+
+          # Biên dịch (Ahk2Exe là app GUI -> phải chờ hẳn + chặn treo)
+          $p = Start-Process -FilePath $ahk2exe `
+               -ArgumentList '/in','MaintenanceCurtain.ahk','/out','dist\MaintenanceCurtain.exe','/base',"$base","/silent" `
+               -PassThru -NoNewWindow
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "Ahk2Exe treo (co the loi script)" }
+          Write-Host "Ahk2Exe exit:" $p.ExitCode
+          if (-not (Test-Path "dist\MaintenanceCurtain.exe")) { throw "Compile failed (exit=$($p.ExitCode))" }
+          Write-Host "OK:" (Get-Item "dist\MaintenanceCurtain.exe").Length "bytes"
           Copy-Item config.sample.ini dist\ -ErrorAction SilentlyContinue
           Copy-Item README.md          dist\ -ErrorAction SilentlyContinue
 
