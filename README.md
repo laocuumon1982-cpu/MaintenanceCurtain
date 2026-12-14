@@ -27,8 +27,7 @@ từ xa bình thường**.
 - **Hotkey mở khóa** bí mật (mặc định `Ctrl+Alt+Shift+F12`, nhấn **5 lần**) — mở được từ
   **CẢ 2 phía**: bạn gõ qua remote, **hoặc** người ngồi tại máy khách gõ trực tiếp. Dùng khi
   TeamViewer/UltraViewer rớt mạng giữa chừng.
-- Tùy chọn **hiện gợi ý phím thoát** ngay trên màn đen (để khách biết bấm gì khi mất remote) —
-  mặc định tắt để giữ bí mật; bật trong panel hoặc đặt `ShowUnlockHint=1`.
+- Màn đen **không hiển thị** tổ hợp thoát (giữ bí mật) — bạn tự báo khách khi cần.
 - **Tự mở khóa** sau thời gian tối đa (mặc định 120 phút).
 - **Tự mở khóa** khi không còn thao tác từ xa quá X giây (mặc định 180s) — phòng khi bạn rớt mạng.
 - Tắt tool / crash / lỗi → Windows tự gỡ hook, máy khách nhận lại quyền ngay.
