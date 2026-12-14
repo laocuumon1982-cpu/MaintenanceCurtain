@@ -143,108 +143,108 @@ BuildMainGui() {
 
     g := Gui("-DPIScale", "Maintenance Curtain")
     g.BackColor := C_BG
-    g.MarginX := 12, g.MarginY := 10
-    g.SetFont("s9", "Segoe UI")
-    W := 600, LX := 12, RX := 310, COLW := 278
+    g.MarginX := 16, g.MarginY := 12
+    g.SetFont("s10", "Segoe UI")
+    W := 780, LX := 16, RX := 404, COLW := 360
 
     ; ----- Thanh tiêu đề + nút hành động -----
-    g.SetFont("s12 bold", "Segoe UI")
-    g.Add("Text", "x12 y10 w210 h30 +0x200 c" C_TXT " BackgroundTrans", "🛡  CURTAIN")
-    g.SetFont("s9 bold", "Segoe UI")
-    Btn(g, "x230 y10 w150 h30", "BẬT MÀN ĐEN", C_BLUE, "FFFFFF", (*) => TogglePower(), "vBtnPower")
-    Btn(g, "x384 y10 w66 h30", "Chuông", C_BTN, C_TXT, (*) => RingBell())
-    Btn(g, "x454 y10 w62 h30", "Mini",   C_BTN, C_TXT, (*) => g.Minimize())
-    Btn(g, "x520 y10 w68 h30", "Xong",   C_BTN, C_TXT, (*) => Deactivate("nút Xong"))
+    g.SetFont("s15 bold", "Segoe UI")
+    g.Add("Text", "x16 y14 w280 h40 +0x200 c" C_TXT " BackgroundTrans", "🛡  CURTAIN")
+    g.SetFont("s10 bold", "Segoe UI")
+    Btn(g, "x300 y14 w196 h40", "BẬT MÀN ĐEN", C_BLUE, "FFFFFF", (*) => TogglePower(), "vBtnPower")
+    Btn(g, "x504 y14 w88 h40", "Chuông", C_BTN, C_TXT, (*) => RingBell())
+    Btn(g, "x600 y14 w80 h40", "Mini",   C_BTN, C_TXT, (*) => g.Minimize())
+    Btn(g, "x688 y14 w76 h40", "Xong",   C_BTN, C_TXT, (*) => Deactivate("nút Xong"))
 
     ; ----- Chip trạng thái -----
-    g.SetFont("s8 bold", "Segoe UI")
-    g.Add("Text", "x12 y48 w150 h20 +0x200 c" C_ORANGE " vChipState BackgroundTrans", "● CHƯA KÍCH HOẠT")
-    g.Add("Text", "x168 y48 w120 h20 +0x200 c" C_MUT " vChipWDA BackgroundTrans", "WDA: BẬT")
-    g.Add("Text", "x300 y48 w150 h20 +0x200 c" C_MUT " vChipAdmin BackgroundTrans", "Admin: ?")
-    g.Add("Text", "x452 y48 w136 h20 +0x200 c" C_MUT " vChipBlocked BackgroundTrans", "Chặn: 0")
-    Line(g, 12, 72, W-24)
+    g.SetFont("s9 bold", "Segoe UI")
+    g.Add("Text", "x16 y66 w210 h24 +0x200 c" C_ORANGE " vChipState BackgroundTrans", "● CHƯA KÍCH HOẠT")
+    g.Add("Text", "x232 y66 w130 h24 +0x200 c" C_MUT " vChipWDA BackgroundTrans", "WDA: BẬT")
+    g.Add("Text", "x368 y66 w160 h24 +0x200 c" C_MUT " vChipAdmin BackgroundTrans", "Admin: ?")
+    g.Add("Text", "x534 y66 w230 h24 +0x200 c" C_MUT " vChipBlocked BackgroundTrans", "Chặn: 0")
+    Line(g, 16, 98, W-32)
 
     ; ================= CỘT TRÁI: 2. CÔ LẬP MÁY KHÁCH =================
-    g.SetFont("s9 bold", "Segoe UI")
-    g.Add("Text", "x" LX " y82 w" COLW " c" C_BLUE " BackgroundTrans", "2. CÔ LẬP MÁY KHÁCH")
+    g.SetFont("s11 bold", "Segoe UI")
+    g.Add("Text", "x" LX " y110 w" COLW " c" C_BLUE " BackgroundTrans", "2. CÔ LẬP MÁY KHÁCH")
+    g.SetFont("s10", "Segoe UI")
+    y := 142
+    Chk(g, LX, y, "vBlockKeyboard", "Khóa bàn phím khách", gConfig["BlockKeyboard"]), y += 30
+    Chk(g, LX, y, "vBlockMouse",    "Khóa chuột khách", gConfig["BlockMouse"]), y += 30
+    Chk(g, LX, y, "vMuteSpeakers",  "Tắt loa khách", gConfig["MuteSpeakers"]), y += 30
+    Chk(g, LX, y, "vHideCursor",    "Ẩn trỏ chuột", gConfig["HideCursor"]), y += 30
+    Chk(g, LX, y, "vPreventSleep",  "Chống máy sleep", gConfig["PreventSleep"]), y += 30
+    Chk(g, LX, y, "vExcludeFromCapture", "Ẩn màn đen khỏi remote (WDA)", gConfig["ExcludeFromCapture"]), y += 30
+    Chk(g, LX, y, "vHideTaskbar",   "Ẩn thanh taskbar khi bật", gConfig["HideTaskbar"]), y += 30
+    Chk(g, LX, y, "vDdcBrightness", "Hạ đèn nền 0% (DDC-CI, nếu hỗ trợ)", gConfig["DdcBrightness"]), y += 32
     g.SetFont("s9", "Segoe UI")
-    y := 106
-    Chk(g, LX, y, "vBlockKeyboard", "Khóa bàn phím khách", gConfig["BlockKeyboard"]), y += 24
-    Chk(g, LX, y, "vBlockMouse",    "Khóa chuột khách", gConfig["BlockMouse"]), y += 24
-    Chk(g, LX, y, "vMuteSpeakers",  "Tắt loa khách", gConfig["MuteSpeakers"]), y += 24
-    Chk(g, LX, y, "vHideCursor",    "Ẩn trỏ chuột", gConfig["HideCursor"]), y += 24
-    Chk(g, LX, y, "vPreventSleep",  "Chống máy sleep", gConfig["PreventSleep"]), y += 24
-    Chk(g, LX, y, "vExcludeFromCapture", "Ẩn màn đen khỏi remote (WDA)", gConfig["ExcludeFromCapture"]), y += 24
-    Chk(g, LX, y, "vHideTaskbar",   "Ẩn thanh taskbar khi bật", gConfig["HideTaskbar"]), y += 24
-    Chk(g, LX, y, "vDdcBrightness", "Hạ đèn nền 0% (DDC-CI, nếu hỗ trợ)", gConfig["DdcBrightness"]), y += 24
-    g.SetFont("s8", "Segoe UI")
     g.Add("Text", "x" LX " y" y " w" COLW " c" C_MUT " BackgroundTrans", "Tự khôi phục an toàn khi thoát.")
 
     ; ================= CỘT PHẢI: 3. MÀN HÌNH ĐEN & TIẾN ĐỘ =================
-    g.SetFont("s9 bold", "Segoe UI")
-    g.Add("Text", "x" RX " y82 w" COLW " c" C_BLUE " BackgroundTrans", "3. MÀN HÌNH ĐEN & TIẾN ĐỘ")
-    g.SetFont("s9", "Segoe UI")
+    g.SetFont("s11 bold", "Segoe UI")
+    g.Add("Text", "x" RX " y110 w" COLW " c" C_BLUE " BackgroundTrans", "3. MÀN HÌNH ĐEN & TIẾN ĐỘ")
+    g.SetFont("s10", "Segoe UI")
     names := []
     for name in TEMPLATES
         names.Push(name)
-    g.Add("Text", "x" RX " y108 w54 c" C_TXT " BackgroundTrans", "Mẫu:")
-    ddl := g.Add("DropDownList", "x" (RX+56) " y104 w222 Choose1 vTemplate", names)
+    g.Add("Text", "x" RX " y144 w64 c" C_TXT " BackgroundTrans", "Mẫu:")
+    ddl := g.Add("DropDownList", "x" (RX+68) " y140 w292 Choose1 vTemplate", names)
     ddl.OnEvent("Change", ApplyTemplate)
 
-    g.Add("Text", "x" RX " y138 w54 c" C_TXT " BackgroundTrans", "Tiêu đề:")
-    g.Add("Edit", "x" (RX+56) " y134 w222 c" C_TXT " Background" C_PANEL " vTitle", gConfig["Title"])
-    g.Add("Text", "x" RX " y166 w54 c" C_TXT " BackgroundTrans", "Phụ đề:")
-    g.Add("Edit", "x" (RX+56) " y162 w222 c" C_TXT " Background" C_PANEL " vSubtitle", gConfig["Subtitle"])
+    g.Add("Text", "x" RX " y186 w64 c" C_TXT " BackgroundTrans", "Tiêu đề:")
+    g.Add("Edit", "x" (RX+68) " y182 w292 c" C_TXT " Background" C_PANEL " vTitle", gConfig["Title"])
+    g.Add("Text", "x" RX " y224 w64 c" C_TXT " BackgroundTrans", "Phụ đề:")
+    g.Add("Edit", "x" (RX+68) " y220 w292 c" C_TXT " Background" C_PANEL " vSubtitle", gConfig["Subtitle"])
 
-    g.Add("Text", "x" RX " y196 w54 c" C_TXT " BackgroundTrans", "Logo:")
-    g.Add("Edit", "x" (RX+56) " y192 w150 c" C_TXT " Background" C_PANEL " vLogoPath", gConfig["LogoPath"])
-    Btn(g, "x" (RX+210) " y192 w68 h22", "Chọn...", C_BTN, C_TXT, BrowseLogo)
+    g.Add("Text", "x" RX " y262 w64 c" C_TXT " BackgroundTrans", "Logo:")
+    g.Add("Edit", "x" (RX+68) " y258 w204 c" C_TXT " Background" C_PANEL " vLogoPath", gConfig["LogoPath"])
+    Btn(g, "x" (RX+278) " y258 w82 h28", "Chọn...", C_BTN, C_TXT, BrowseLogo)
 
-    g.Add("Text", "x" RX " y226 w60 c" C_TXT " BackgroundTrans", "Tiến độ:")
-    g.Add("Edit", "x" (RX+56) " y222 w50 c" C_TXT " Background" C_PANEL " Number vProgress", gConfig["Progress"])
+    g.Add("Text", "x" RX " y300 w70 c" C_TXT " BackgroundTrans", "Tiến độ:")
+    g.Add("Edit", "x" (RX+74) " y296 w60 c" C_TXT " Background" C_PANEL " Number vProgress", gConfig["Progress"])
     g.Add("UpDown", "Range0-100", gConfig["Progress"])
-    g.Add("Text", "x" (RX+112) " y226 w16 c" C_MUT " BackgroundTrans", "%")
-    Chk(g, RX+134, 225, "vAutoProgress", "Tự động", gConfig["AutoProgress"])
+    g.Add("Text", "x" (RX+140) " y300 w18 c" C_MUT " BackgroundTrans", "%")
+    Chk(g, RX+168, 299, "vAutoProgress", "Tự động", gConfig["AutoProgress"])
 
-    Chk(g, RX, 252, "vPureBlack", "Đen tuyền (ẩn hết chữ/logo)", gConfig["PureBlack"])
-    Btn(g, "x" RX " y278 w135 h30", "Áp dụng (đang bật)", C_BTN, C_TXT, (*) => ApplyLive())
-    Btn(g, "x" (RX+143) " y278 w135 h30", "Xem thử 3 giây", C_BTN, C_TXT, (*) => PreviewOverlay())
+    Chk(g, RX, 334, "vPureBlack", "Đen tuyền (ẩn hết chữ/logo)", gConfig["PureBlack"])
+    Btn(g, "x" RX " y366 w176 h36", "Áp dụng (đang bật)", C_BTN, C_TXT, (*) => ApplyLive())
+    Btn(g, "x" (RX+188) " y366 w172 h36", "Xem thử 3 giây", C_BTN, C_TXT, (*) => PreviewOverlay())
 
     ; ================= 4. PHÍM MỞ KHÓA =================
-    Line(g, 12, 372, W-24)
-    g.SetFont("s9 bold", "Segoe UI")
-    g.Add("Text", "x12 y380 w200 c" C_BLUE " BackgroundTrans", "4. PHÍM MỞ KHÓA (2 phía)")
-    g.SetFont("s9", "Segoe UI")
+    Line(g, 16, 416, W-32)
+    g.SetFont("s11 bold", "Segoe UI")
+    g.Add("Text", "x16 y426 w300 c" C_BLUE " BackgroundTrans", "4. PHÍM MỞ KHÓA (2 phía)")
+    g.SetFont("s10", "Segoe UI")
 
     ; đọc tổ hợp hiện tại để set sẵn
     pm := ParseHotkeyToUI(gConfig["UnlockHotkey"])
-    Chk(g, 12, 406, "vUkCtrl", "Ctrl", pm["ctrl"])
-    Chk(g, 78, 406, "vUkAlt", "Alt", pm["alt"])
-    Chk(g, 134, 406, "vUkShift", "Shift", pm["shift"])
+    Chk(g, 16, 460, "vUkCtrl", "Ctrl", pm["ctrl"])
+    Chk(g, 104, 460, "vUkAlt", "Alt", pm["alt"])
+    Chk(g, 178, 460, "vUkShift", "Shift", pm["shift"])
     keyList := ["A","B","C","D","E","S","X","Z","F8","F9","F10","F11","F12","Space","Esc","Pause"]
-    g.Add("Text", "x200 y408 w34 c" C_TXT " BackgroundTrans", "Phím:")
-    kddl := g.Add("DropDownList", "x236 y404 w80 vUkKey", keyList)
+    g.Add("Text", "x264 y462 w44 c" C_TXT " BackgroundTrans", "Phím:")
+    kddl := g.Add("DropDownList", "x310 y457 w96 vUkKey", keyList)
     SelectDdl(kddl, pm["key"])
-    g.Add("Text", "x326 y408 w46 c" C_TXT " BackgroundTrans", "Số lần:")
-    cddl := g.Add("DropDownList", "x374 y404 w56 vUkCount", ["1","2","3","4","5","6","7","8"])
+    g.Add("Text", "x420 y462 w58 c" C_TXT " BackgroundTrans", "Số lần:")
+    cddl := g.Add("DropDownList", "x480 y457 w66 vUkCount", ["1","2","3","4","5","6","7","8"])
     SelectDdl(cddl, gConfig["PressCount"])
-    Btn(g, "x440 y404 w70 h24", "Lưu", C_BTN, C_TXT, (*) => (PullGui(), SaveConfig(), UpdateHotkeyLabel(), Log("Đã lưu cấu hình")))
-    g.SetFont("s8", "Segoe UI")
-    g.Add("Text", "x12 y434 w500 c" C_MUT " vHotkeyLabel BackgroundTrans", "")
+    Btn(g, "x560 y457 w92 h30", "Lưu", C_BTN, C_TXT, (*) => (PullGui(), SaveConfig(), UpdateHotkeyLabel(), Log("Đã lưu cấu hình")))
     g.SetFont("s9", "Segoe UI")
+    g.Add("Text", "x16 y496 w740 c" C_MUT " vHotkeyLabel BackgroundTrans", "")
+    g.SetFont("s10", "Segoe UI")
 
     ; an toàn
-    g.Add("Text", "x12 y456 w120 c" C_TXT " BackgroundTrans", "Tự mở sau (phút):")
-    g.Add("Edit", "x132 y452 w56 c" C_TXT " Background" C_PANEL " Number vAutoRestoreMinutes", gConfig["AutoRestoreMinutes"])
-    g.Add("Text", "x210 y456 w150 c" C_TXT " BackgroundTrans", "Mất remote > (giây):")
-    g.Add("Edit", "x346 y452 w56 c" C_TXT " Background" C_PANEL " Number vTechIdleSeconds", gConfig["TechIdleSeconds"])
+    g.Add("Text", "x16 y530 w160 c" C_TXT " BackgroundTrans", "Tự mở sau (phút):")
+    g.Add("Edit", "x184 y526 w66 c" C_TXT " Background" C_PANEL " Number vAutoRestoreMinutes", gConfig["AutoRestoreMinutes"])
+    g.Add("Text", "x280 y530 w180 c" C_TXT " BackgroundTrans", "Mất remote > (giây):")
+    g.Add("Edit", "x464 y526 w66 c" C_TXT " Background" C_PANEL " Number vTechIdleSeconds", gConfig["TechIdleSeconds"])
 
     ; ================= NHẬT KÝ =================
-    Line(g, 12, 486, W-24)
-    g.SetFont("s9 bold", "Segoe UI")
-    g.Add("Text", "x12 y494 w200 c" C_BLUE " BackgroundTrans", "NHẬT KÝ HOẠT ĐỘNG")
-    g.SetFont("s8", "Consolas")
-    g.Add("Edit", "x12 y516 w" (W-24) " h92 c" C_GREEN " Background0A1020 +ReadOnly +Multi vLogBox", "")
+    Line(g, 16, 566, W-32)
+    g.SetFont("s11 bold", "Segoe UI")
+    g.Add("Text", "x16 y576 w300 c" C_BLUE " BackgroundTrans", "NHẬT KÝ HOẠT ĐỘNG")
+    g.SetFont("s9", "Consolas")
+    g.Add("Edit", "x16 y602 w" (W-32) " h104 c" C_GREEN " Background0A1020 +ReadOnly +Multi vLogBox", "")
 
     g.OnEvent("Close", (*) => OnAppExit())
     g.OnEvent("Escape", (*) => g.Minimize())
@@ -253,7 +253,7 @@ BuildMainGui() {
     UpdateChips()
     if gSelfTest
         return
-    g.Show("w" W " h620")
+    g.Show("w" W " h724")
     RefreshLog()
     SetTimer(RefreshLog, 1500)
     SetTimer(UpdateChips, 1000)
