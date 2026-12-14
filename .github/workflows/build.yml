@@ -75,6 +75,23 @@ jobs:
           Copy-Item config.sample.ini dist\ -ErrorAction SilentlyContinue
           Copy-Item README.md          dist\ -ErrorAction SilentlyContinue
 
+      - name: Self-test GUI (dung GUI that de bat loi option control)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Remove-Item "dist\selftest_result.txt" -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath "MaintenanceCurtain.exe" -ArgumentList '--selftest' -WorkingDirectory "dist" -PassThru
+          if (-not $p.WaitForExit(30000)) { $p.Kill(); Write-Host "SELFTEST: timeout/treo" }
+          Start-Sleep -Seconds 1
+          if (Test-Path "dist\selftest_result.txt") {
+            $r = Get-Content "dist\selftest_result.txt" -Raw
+            Write-Host "--- SELFTEST RESULT (exit=$($p.ExitCode)) ---"
+            Write-Host $r
+            if ($r -match 'FAIL') { Write-Host "::warning::Self-test GUI FAIL: $r" }
+          } else {
+            Write-Host "Khong tao duoc selftest_result.txt (exit=$($p.ExitCode)) - co the runner khong dung duoc GUI"
+          }
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:

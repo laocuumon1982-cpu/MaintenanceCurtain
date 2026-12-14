@@ -33,7 +33,6 @@ global gOverlay := 0, gMainGui := 0
 global gUnlockCount := 0, gLastInjectedTick := 0, gActivateTick := 0
 global gConfig := Map()
 global gBlockedCount := 0
-global gRemoteOnly := false
 global gCursorsHidden := false
 global gPrevMute := 0
 global gDdcApplied := false, gDdcMon := 0, gDdcSaved := 0
@@ -61,11 +60,35 @@ global TEMPLATES := Map(
         "Subtitle", "Vui lòng giữ nguyên trạng thái máy cho tới khi hoàn tất."),
     "4. Trống (chỉ màn đen)", Map("Title", "", "Subtitle", ""))
 
+global gSelfTest := false
+for a in A_Args {
+    if (a = "--selftest")
+        gSelfTest := true
+}
+if gSelfTest {
+    SelfTest()
+    return
+}
+
 OnExit(ExitHandler)
 OnError(ErrHandler)
 LoadConfig()
 BuildMainGui()
 return
+
+; Dựng GUI trong try để bắt lỗi option control lúc chạy (dùng trong CI).
+SelfTest() {
+    res := "OK"
+    try {
+        LoadConfig()
+        BuildMainGui()
+    } catch as e {
+        res := "FAIL: " e.Message " @line " e.Line
+    }
+    try FileDelete(A_ScriptDir "\selftest_result.txt")
+    try FileAppend(res "`n", A_ScriptDir "\selftest_result.txt", "UTF-8")
+    ExitApp(res = "OK" ? 0 : 1)
+}
 
 ;============================================================================
 ;  CẤU HÌNH
@@ -82,7 +105,6 @@ LoadConfig() {
         "BlockMouse",         "1",
         "MuteSpeakers",       "1",
         "HideCursor",         "1",
-        "RemoteOnly",         "0",
         "PreventSleep",       "1",
         "ExcludeFromCapture", "1",
         "HideTaskbar",        "1",
@@ -116,7 +138,7 @@ On(key) {
 ;  PANEL ĐIỀU KHIỂN (giao diện tối)
 ;============================================================================
 BuildMainGui() {
-    global gMainGui, gConfig, TEMPLATES
+    global gMainGui, gConfig, TEMPLATES, gSelfTest
     global C_BG, C_PANEL, C_LINE, C_TXT, C_MUT, C_BLUE, C_GREEN, C_BTN
 
     g := Gui("-DPIScale", "Maintenance Curtain")
@@ -151,7 +173,6 @@ BuildMainGui() {
     Chk(g, LX, y, "vBlockMouse",    "Khóa chuột khách", gConfig["BlockMouse"]), y += 24
     Chk(g, LX, y, "vMuteSpeakers",  "Tắt loa khách", gConfig["MuteSpeakers"]), y += 24
     Chk(g, LX, y, "vHideCursor",    "Ẩn trỏ chuột", gConfig["HideCursor"]), y += 24
-    Chk(g, LX, y, "vRemoteOnly",    "Chỉ mở khóa từ xa (khách không mở được)", gConfig["RemoteOnly"]), y += 24
     Chk(g, LX, y, "vPreventSleep",  "Chống máy sleep", gConfig["PreventSleep"]), y += 24
     Chk(g, LX, y, "vExcludeFromCapture", "Ẩn màn đen khỏi remote (WDA)", gConfig["ExcludeFromCapture"]), y += 24
     Chk(g, LX, y, "vHideTaskbar",   "Ẩn thanh taskbar khi bật", gConfig["HideTaskbar"]), y += 24
@@ -167,7 +188,7 @@ BuildMainGui() {
     for name in TEMPLATES
         names.Push(name)
     g.Add("Text", "x" RX " y108 w54 c" C_TXT " BackgroundTrans", "Mẫu:")
-    ddl := g.Add("DropDownList", "x" (RX+56) " y104 w222 c" C_TXT " Background" C_PANEL " Choose1 vTemplate", names)
+    ddl := g.Add("DropDownList", "x" (RX+56) " y104 w222 Choose1 vTemplate", names)
     ddl.OnEvent("Change", ApplyTemplate)
 
     g.Add("Text", "x" RX " y138 w54 c" C_TXT " BackgroundTrans", "Tiêu đề:")
@@ -202,10 +223,10 @@ BuildMainGui() {
     Chk(g, 134, 406, "vUkShift", "Shift", pm["shift"])
     keyList := ["A","B","C","D","E","S","X","Z","F8","F9","F10","F11","F12","Space","Esc","Pause"]
     g.Add("Text", "x200 y408 w34 c" C_TXT " BackgroundTrans", "Phím:")
-    kddl := g.Add("DropDownList", "x236 y404 w80 c" C_TXT " Background" C_PANEL " vUkKey", keyList)
+    kddl := g.Add("DropDownList", "x236 y404 w80 vUkKey", keyList)
     SelectDdl(kddl, pm["key"])
     g.Add("Text", "x326 y408 w46 c" C_TXT " BackgroundTrans", "Số lần:")
-    cddl := g.Add("DropDownList", "x374 y404 w56 c" C_TXT " Background" C_PANEL " vUkCount", ["1","2","3","4","5","6","7","8"])
+    cddl := g.Add("DropDownList", "x374 y404 w56 vUkCount", ["1","2","3","4","5","6","7","8"])
     SelectDdl(cddl, gConfig["PressCount"])
     Btn(g, "x440 y404 w70 h24", "Lưu", C_BTN, C_TXT, (*) => (PullGui(), SaveConfig(), UpdateHotkeyLabel(), Log("Đã lưu cấu hình")))
     g.SetFont("s8", "Segoe UI")
@@ -228,9 +249,11 @@ BuildMainGui() {
     g.OnEvent("Close", (*) => OnAppExit())
     g.OnEvent("Escape", (*) => g.Minimize())
     gMainGui := g
-    g.Show("w" W " h620")
     UpdateHotkeyLabel()
     UpdateChips()
+    if gSelfTest
+        return
+    g.Show("w" W " h620")
     RefreshLog()
     SetTimer(RefreshLog, 1500)
     SetTimer(UpdateChips, 1000)
@@ -245,7 +268,7 @@ Btn(g, pos, label, bg, fg, cb, vname := "") {
 }
 Chk(g, x, y, vname, label, val) {
     global C_TXT
-    c := g.Add("CheckBox", "x" x " y" y " c" C_TXT " BackgroundTrans " vname, label)
+    c := g.Add("CheckBox", "x" x " y" y " c" C_TXT " " vname, label)
     c.Value := val
     return c
 }
@@ -356,7 +379,7 @@ BrowseLogo(*) {
 PullGui() {
     global gMainGui, gConfig
     simple := ["Title","Subtitle","LogoPath","Progress","BlockKeyboard","BlockMouse",
-               "MuteSpeakers","HideCursor","RemoteOnly","PreventSleep","ExcludeFromCapture",
+               "MuteSpeakers","HideCursor","PreventSleep","ExcludeFromCapture",
                "HideTaskbar","DdcBrightness","PureBlack","AutoProgress",
                "AutoRestoreMinutes","TechIdleSeconds"]
     for k in simple
@@ -404,7 +427,7 @@ TogglePower() {
 
 Activate() {
     global gActive, gConfig, gMainGui, gActivateTick, gLastInjectedTick
-    global gDownMods, gUnlockCount, gBlockedCount, gRemoteOnly, gAutoProg
+    global gDownMods, gUnlockCount, gBlockedCount, gAutoProg
     global ES_CONTINUOUS, ES_SYSTEM_REQUIRED, ES_DISPLAY_REQUIRED
     if gActive
         return
@@ -420,7 +443,6 @@ Activate() {
         Log("CẢNH BÁO: chưa chạy admin -> có thể không khóa được phím/chuột toàn hệ thống.")
 
     gDownMods := Map(), gUnlockCount := 0, gBlockedCount := 0, gAutoProg := 5
-    gRemoteOnly := On("RemoteOnly")
 
     gActive := true
     gActivateTick := A_TickCount, gLastInjectedTick := A_TickCount
@@ -443,8 +465,7 @@ Activate() {
     SetTimer(SafetyTick, 1000)
     gMainGui.Minimize()
     UpdateChips()
-    Log("BẬT màn bảo trì. Hotkey=" gConfig["UnlockHotkey"] " x" gConfig["PressCount"]
-        . (gRemoteOnly ? " (chỉ mở từ xa)" : " (mở 2 phía)"))
+    Log("BẬT màn bảo trì. Hotkey=" gConfig["UnlockHotkey"] " x" gConfig["PressCount"] " (mở 2 phía)")
 }
 
 Deactivate(reason := "hotkey") {
@@ -695,7 +716,7 @@ RemoveHooks() {
 }
 
 KbProc(nCode, wParam, lParam) {
-    global gActive, gBlockKb, gRemoteOnly, gBlockedCount, LLKHF_INJECTED, gLastInjectedTick, gDownMods, gMainVK
+    global gActive, gBlockKb, gBlockedCount, LLKHF_INJECTED, gLastInjectedTick, gDownMods, gMainVK
     if (nCode >= 0 && gActive) {
         vk       := NumGet(lParam + 0, "uint")
         flags    := NumGet(lParam + 8, "uint")
@@ -712,8 +733,8 @@ KbProc(nCode, wParam, lParam) {
         if injected
             gLastInjectedTick := A_TickCount
 
-        ; nhận tổ hợp mở khóa; nếu "chỉ mở từ xa" thì bỏ qua phím vật lý
-        if (isDown && vk = gMainVK && ModsOk() && (injected || !gRemoteOnly))
+        ; nhận tổ hợp mở khóa - hoạt động cho CẢ phím vật lý (khách) lẫn remote (bạn)
+        if (isDown && vk = gMainVK && ModsOk())
             CheckUnlock()
 
         if (!injected && gBlockKb) {
