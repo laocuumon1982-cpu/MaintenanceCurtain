@@ -70,6 +70,19 @@ if gSelfTest {
     return
 }
 
+; --- Tự xin quyền admin (cần để khóa phím/chuột toàn hệ thống) ---
+if !A_IsAdmin {
+    try {
+        if A_IsCompiled
+            Run('*RunAs "' A_ScriptFullPath '"')
+        else
+            Run('*RunAs "' A_AhkPath '" "' A_ScriptFullPath '"')
+        ExitApp()
+    } catch {
+        ; người dùng bấm Không ở UAC -> vẫn chạy (nhưng có thể không khóa được phím/chuột)
+    }
+}
+
 OnExit(ExitHandler)
 OnError(ErrHandler)
 LoadConfig()
